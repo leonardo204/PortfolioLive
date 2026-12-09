@@ -177,6 +177,7 @@ function build(projects: Row[], careers: Career[]): string {
   L.push('- 라운드온 RoundOn (Apple Watch 골프 스코어): https://golf.zerolive.co.kr/')
   L.push('- Wandery (사진으로 만드는 여행 기록): https://wander.zerolive.co.kr/')
   L.push('- 햄찌 다이어트 (사진 한 장으로 식단 기록): https://hamzzi-diet.zerolive.co.kr/')
+  L.push('- zerodeck (아이패드 단축키 버튼 패널): https://deck.zerolive.co.kr/')
   L.push('')
 
   L.push('## 수집 규칙 (usage)')
