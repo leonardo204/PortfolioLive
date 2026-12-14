@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { cookies } from 'next/headers'
-import { randomUUID } from 'crypto'
 
 const VISITOR_COOKIE = 'visitor_id'
 
@@ -27,7 +26,7 @@ export async function POST(req: NextRequest) {
     }
 
     const cookieStore = await cookies()
-    const visitorId = cookieStore.get(VISITOR_COOKIE)?.value ?? randomUUID()
+    const visitorId = cookieStore.get(VISITOR_COOKIE)?.value ?? crypto.randomUUID()
 
     // 세션 찾거나 생성
     let session

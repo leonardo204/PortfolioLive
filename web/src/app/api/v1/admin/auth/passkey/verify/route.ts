@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { verifyAuthenticationResponse } from '@simplewebauthn/server'
 import { signAdminSession } from '@/lib/admin-auth'
 import { prisma } from '@/lib/prisma'
+import { asStringArray } from '@/lib/utils'
 import {
   CHALLENGE_COOKIE,
   clearedChallengeCookieAttrs,
@@ -67,7 +68,7 @@ export async function POST(request: NextRequest) {
         id: stored.id,
         publicKey: new Uint8Array(stored.publicKey),
         counter: Number(stored.counter),
-        transports: stored.transports,
+        transports: asStringArray(stored.transports),
       },
       requireUserVerification: true,
     })

@@ -1,11 +1,12 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	// PortfolioLive 채팅 에이전트(기존 agent/ 의 FastAPI + LangGraph 를 옮긴 것).
-	// workers.dev 주소로만 공개합니다. 라우트와 사용자 도메인은 두지 않습니다.
+	// 공개 주소를 두지 않습니다. 웹 Worker(portfoliolive-web)가 서비스 바인딩(AGENT)으로만 부릅니다.
+	// 라우트와 사용자 도메인도 두지 않습니다.
 	"name": "portfoliolive-agent",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-12-01",
-	"workers_dev": true,
+	"workers_dev": false,
 	"observability": { "enabled": true },
 	"d1_databases": [
 		{

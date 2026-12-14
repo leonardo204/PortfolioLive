@@ -1,9 +1,17 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	// me.zerolive.co.kr 웹(Next.js). 3단계에서 OpenNext 빌드 설정(main·assets)을 채운다.
+	// me.zerolive.co.kr 웹(Next.js)을 OpenNext 로 빌드해 올리는 Worker 입니다.
+	// 지금은 workers.dev 주소로만 공개합니다. 라우트와 사용자 도메인은 두지 않습니다.
 	"name": "portfoliolive-web",
+	"main": ".open-next/worker.js",
 	"compatibility_date": "2026-12-01",
-	"compatibility_flags": ["nodejs_compat"],
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"workers_dev": true,
+	"observability": { "enabled": true },
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
 	"d1_databases": [
 		{
 			"binding": "DB",
@@ -12,6 +20,12 @@
 			// 스키마 변경은 이 폴더의 SQL 파일로 한다. 원본은 prisma/schema.prisma 이고
 			// `prisma migrate diff` 로 만든 뒤 JSON 기본값('[]', '{}')에 따옴표를 붙인다.
 			"migrations_dir": "migrations"
+		},
+		{
+			// revalidateTag 기록용(OpenNext D1 태그 캐시). revalidations 표 하나만 둡니다.
+			"binding": "NEXT_TAG_CACHE_D1",
+			"database_name": "portfoliolive-next-tag-cache",
+			"database_id": "a33b5377-f59b-4cbd-a2e7-a4b19c2eb79f"
 		}
 	],
 	"vectorize": [
@@ -19,5 +33,24 @@
 		{ "binding": "VEC_GEMINI", "index_name": "portfoliolive-gemini" },
 		// 예비 모델 openai/text-embedding-3-large, 768차원
 		{ "binding": "VEC_OPENAI", "index_name": "portfoliolive-openai" }
-	]
+	],
+	"services": [
+		// OpenNext 캐시가 자기 자신을 부를 때 씁니다. 이름은 Worker 이름과 같아야 합니다.
+		{ "binding": "WORKER_SELF_REFERENCE", "service": "portfoliolive-web" },
+		// 채팅 에이전트(portfoliolive-agent). 공개 주소 없이 이 바인딩으로만 부릅니다.
+		{ "binding": "AGENT", "service": "portfoliolive-agent" }
+	],
+	"r2_buckets": [
+		// unstable_cache·fetch 결과를 보관하는 OpenNext 증분 캐시
+		{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "portfoliolive-next-cache" }
+	],
+	"durable_objects": {
+		"bindings": [
+			// 시간 기준 재검증(revalidate 초)을 처리하는 OpenNext 큐
+			{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }
+		]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }]
+	// 비밀값(ADMIN_PASSWORD, ADMIN_SESSION_SECRET, GITHUB_WEBHOOK_SECRET, TRAFFIC_TOKEN)은
+	// `wrangler secret put` 으로만 넣습니다. 코드가 읽는 비밀 아닌 설정값은 지금 없습니다.
 }

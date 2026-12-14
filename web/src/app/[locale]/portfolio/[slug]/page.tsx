@@ -5,9 +5,10 @@ import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { unstable_cache } from 'next/cache'
 import { PORTFOLIO_CACHE_TAG } from '@/lib/queries/portfolio'
-import fs from 'fs'
-import path from 'path'
+// public/images/portfolio 파일 목록. 빌드 전에 scripts/build-image-manifest.mjs 가 만듭니다.
+import portfolioImages from '@/generated/portfolio-images.json'
 import { prisma } from '@/lib/prisma'
+import { asStringArray } from '@/lib/utils'
 import { PortfolioContent } from '@/components/portfolio/portfolio-content'
 import { ChatWrapper } from '@/components/chat/chat-wrapper'
 import { JsonLd } from '@/components/seo/json-ld'
@@ -19,13 +20,9 @@ import { SITE_URL, PERSON, metaFor, alternatesFor } from '@/lib/site'
  * public/images/portfolio/{slug}-*.png static 파일로 교체
  */
 function injectStaticScreenshots(markdown: string, slug: string): string {
-  const imgDir = path.join(process.cwd(), 'public/images/portfolio')
-  let files: string[] = []
-  try {
-    files = fs.readdirSync(imgDir)
-      .filter((f) => f.startsWith(`${slug}-`) && /\.(png|jpg|jpeg|webp)$/i.test(f))
-      .sort()
-  } catch { /* 디렉토리 없으면 무시 */ }
+  const files = (portfolioImages as string[])
+    .filter((f) => f.startsWith(`${slug}-`) && /\.(png|jpg|jpeg|webp)$/i.test(f))
+    .sort()
 
   if (files.length === 0) return markdown
 
@@ -49,7 +46,9 @@ export const dynamic = 'force-dynamic'
 
 const getProject = unstable_cache(
   async (slug: string) => {
-    return prisma.portfolioProject.findUnique({ where: { slug } })
+    const row = await prisma.portfolioProject.findUnique({ where: { slug } })
+    // D1 에는 배열 칸이 없어 JSON 으로 보관합니다. 화면에서는 string[] 로 씁니다.
+    return row && { ...row, technologies: asStringArray(row.technologies) }
   },
   ['portfolio-project'],
   { revalidate: 3600, tags: [PORTFOLIO_CACHE_TAG] }

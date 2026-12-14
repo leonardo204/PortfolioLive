@@ -49,10 +49,9 @@ async function handle(request: NextRequest) {
     return NextResponse.next()
   }
 
-  // /api, /poc, /_next, /images 등은 next-intl 제외
+  // /api, /_next, /images 등은 next-intl 제외
   if (
     pathname.startsWith('/api') ||
-    pathname.startsWith('/poc') ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/images') ||
     pathname.match(/\.(ico|png|jpg|jpeg|svg|css|js|woff|woff2)$/)

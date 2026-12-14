@@ -400,7 +400,7 @@ async function main() {
     })
 
     if (existing) {
-      const mergedTags = Array.from(new Set([...existing.tags, 'live']))
+      const mergedTags = Array.from(new Set([...(Array.isArray(existing.tags) ? (existing.tags as string[]) : []), 'live']))
       await prisma.portfolioProject.update({
         where: { slug },
         data: { tags: mergedTags },

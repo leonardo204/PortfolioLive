@@ -13,6 +13,7 @@
  */
 
 import { prisma } from '@/lib/prisma'
+import { asStringArray } from '@/lib/utils'
 import { PERSON, SITE_URL, careerYears } from '@/lib/site'
 
 // 도커 빌드 시점에는 데이터베이스가 없다. 요청이 올 때 만든다.
@@ -63,7 +64,11 @@ async function load(): Promise<{ projects: Row[]; careers: Career[] }> {
         orderBy: { sortOrder: 'asc' },
       }),
     ])
-    return { projects, careers }
+    // D1 에 JSON 으로 보관한 technologies 를 string[] 로 바꿉니다.
+    return {
+      projects: projects.map((p) => ({ ...p, technologies: asStringArray(p.technologies) })),
+      careers,
+    }
   } catch {
     return { projects: [], careers: [] }
   }

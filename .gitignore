@@ -27,6 +27,11 @@ web/node_modules/
 web/.next/
 web/.pnpm-store/
 web/pnpm-lock.yaml
+web/.open-next/
+web/.wrangler/
+web/.dev.vars
+# 빌드 전에 scripts/build-image-manifest.mjs 가 만든다
+web/src/generated/
 
 # Node (legacy / root level)
 node_modules/

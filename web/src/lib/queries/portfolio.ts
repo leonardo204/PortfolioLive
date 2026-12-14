@@ -1,5 +1,6 @@
 import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
+import { asStringArray } from '@/lib/utils'
 
 /** 포트폴리오 데이터 캐시 이름표. 동기화·관리 화면 저장 뒤 revalidateTag로 한 번에 비운다. */
 export const PORTFOLIO_CACHE_TAG = 'portfolio'
@@ -33,6 +34,47 @@ type Row = {
   descriptionEn: string | null
 }
 
+type JsonArrays = {
+  technologies: unknown
+  tags: unknown
+  appPlatforms: unknown
+}
+
+/** D1 에 JSON 으로 보관한 배열 칸(technologies·tags·appPlatforms)을 string[] 로 바꿉니다. */
+function withArrays<T extends JsonArrays>(
+  rows: T[]
+): (Omit<T, keyof JsonArrays> & { technologies: string[]; tags: string[]; appPlatforms: string[] })[] {
+  return rows.map((r) => ({
+    ...r,
+    technologies: asStringArray(r.technologies),
+    tags: asStringArray(r.tags),
+    appPlatforms: asStringArray(r.appPlatforms),
+  }))
+}
+
+// 한국어 정렬 규칙. 기존 PostgreSQL 은 한국어 정렬(한글 먼저, 영문 대소문자 구분 없음)로
+// 제목을 정렬했지만 D1(SQLite)은 바이트 순서로 정렬해 영문이 먼저 옵니다.
+const titleCollator = new Intl.Collator('ko')
+
+/**
+ * 데이터베이스가 연도 순으로 정렬한 결과에서 같은 연도끼리만 제목을 한국어 규칙으로 다시 정렬합니다.
+ * 연도 순서는 데이터베이스 결과를 그대로 둡니다.
+ */
+function sortTitlesWithinYear<T extends { year: string | null; title: string }>(rows: T[]): T[] {
+  const out: T[] = []
+  let run: T[] = []
+  const flush = () => {
+    out.push(...run.sort((a, b) => titleCollator.compare(a.title, b.title)))
+    run = []
+  }
+  for (const r of rows) {
+    if (run.length > 0 && run[0].year !== r.year) flush()
+    run.push(r)
+  }
+  flush()
+  return out
+}
+
 /** 영어 화면이면 영문 필드를 앞에 세운다. 영문이 비어 있으면 한글을 그대로 쓴다. */
 function localize<T extends Row>(rows: T[], locale: string): T[] {
   if (locale !== 'en') return rows
@@ -45,9 +87,11 @@ function localize<T extends Row>(rows: T[], locale: string): T[] {
 
 export async function getPortfolioProjects(locale: string = 'ko') {
   try {
-    const projects = await prisma.portfolioProject.findMany({
-      orderBy: [{ sortOrder: 'asc' }, { year: 'desc' }, { updatedAt: 'desc' }],
-    })
+    const projects = withArrays(
+      await prisma.portfolioProject.findMany({
+        orderBy: [{ sortOrder: 'asc' }, { year: 'desc' }, { updatedAt: 'desc' }],
+      })
+    )
 
     if (locale === 'en') {
       return projects.map((p) => ({
@@ -92,9 +136,9 @@ export async function getPortfolioSections(locale: string = 'ko') {
     ])
 
     return {
-      featured: localize(featuredRows, locale),
-      apps: localize(appRows, locale),
-      all: localize(allRows, locale),
+      featured: localize(withArrays(featuredRows), locale),
+      apps: localize(withArrays(sortTitlesWithinYear(appRows)), locale),
+      all: localize(withArrays(allRows), locale),
     }
   } catch {
     return { featured: [], apps: [], all: [] }

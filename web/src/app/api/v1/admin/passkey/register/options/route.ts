@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { generateRegistrationOptions } from '@simplewebauthn/server'
 import { requireAdminAuth } from '@/lib/admin-auth'
 import { prisma } from '@/lib/prisma'
+import { asStringArray } from '@/lib/utils'
 import {
   ADMIN_USER,
   challengeCookieAttrs,
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest) {
       attestationType: 'none',
       excludeCredentials: existing.map((c) => ({
         id: c.id,
-        transports: c.transports,
+        transports: asStringArray(c.transports),
       })),
       authenticatorSelection: {
         // 기기 안에 자격 증명을 남겨야 아이디 없이 로그인할 수 있다.

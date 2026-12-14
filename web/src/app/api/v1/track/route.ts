@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { cookies } from 'next/headers'
-import { randomUUID } from 'crypto'
 
 const VISITOR_COOKIE = 'visitor_id'
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365 // 1년
@@ -17,7 +16,7 @@ export async function POST(req: NextRequest) {
 
     const isNew = !visitorId
     if (!visitorId) {
-      visitorId = randomUUID()
+      visitorId = crypto.randomUUID()
     }
 
     // page_views 저장
