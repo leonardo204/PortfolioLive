@@ -1,12 +1,14 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	// me.zerolive.co.kr 웹(Next.js)을 OpenNext 로 빌드해 올리는 Worker 입니다.
-	// 지금은 workers.dev 주소로만 공개합니다. 라우트와 사용자 도메인은 두지 않습니다.
+	// me.zerolive.co.kr 로 오는 요청 전체를 이 Worker 가 받습니다(2026-12-14 전환).
+	// DNS 레코드는 그대로 두고 route 로만 가로챕니다. 이 route 를 지우면 예전 집 서버로 돌아갑니다.
 	"name": "portfoliolive-web",
 	"main": ".open-next/worker.js",
 	"compatibility_date": "2026-12-01",
 	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
 	"workers_dev": true,
+	"routes": [{ "pattern": "me.zerolive.co.kr/*", "zone_name": "zerolive.co.kr" }],
 	"observability": { "enabled": true },
 	"assets": {
 		"directory": ".open-next/assets",
