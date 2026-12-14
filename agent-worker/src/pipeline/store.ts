@@ -3,12 +3,17 @@
  *
  * D1 은 SQLite 라 PostgreSQL 과 아래가 다릅니다.
  *  - 배열 칸(technologies, app_platforms)은 JSON 문자열(TEXT)로 저장합니다.
- *  - 시각 칸은 prisma D1 어댑터와 같게 밀리초 정수(Date.now())로 저장합니다.
+ *  - 시각 칸은 웹의 Prisma D1 어댑터와 같은 문자열 형식(2026-12-14T08:45:42.477+00:00)으로 저장합니다.
  *  - 불리언 칸(repo_public)은 1/0 으로 저장합니다.
  *
  * 색인은 본문 표 하나(rag_chunks)와 벡터 색인 두 개(VEC_GEMINI 주 모델, VEC_OPENAI 예비 모델)로
  * 나뉩니다. 벡터 id 는 String(rag_chunks.id) 이고 두 색인이 같은 id 를 씁니다.
  */
+
+/** Prisma D1 어댑터가 DATETIME 칸에 쓰는 형식과 같은 현재 시각 문자열 */
+function d1Now(): string {
+  return new Date().toISOString().replace('Z', '+00:00');
+}
 
 import type { Env } from "../config";
 import { log, sleep } from "../util";
@@ -39,7 +44,7 @@ export interface ProjectRecord {
  *  - tags, live_url, featured 는 동기화가 건드리지 않습니다(관리 화면이 기준 원본).
  */
 export async function upsertPortfolioProject(env: Env, p: ProjectRecord): Promise<number> {
-  const now = Date.now();
+  const now = d1Now();
   const row = await env.DB.prepare(
     `INSERT INTO portfolio_projects (
         slug, title, description, category, technologies,
@@ -151,7 +156,7 @@ export async function replaceChunks(
     .all<{ id: number }>();
   const oldIds = (oldRows || []).map((r) => String(r.id));
 
-  const now = Date.now();
+  const now = d1Now();
   const insert = env.DB.prepare(
     `INSERT INTO rag_chunks (
         source_type, source_id, section, content, metadata, chunk_index, total_chunks, created_at
