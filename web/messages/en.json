@@ -1,12 +1,17 @@
 {
   "nav": {
     "career": "Career",
-    "portfolio": "Portfolio"
+    "portfolio": "Portfolio",
+    "contact": "Contact"
   },
   "hero": {
     "defaultTitle": "AI Software\\nEngineer",
     "defaultSubtitle": "Agentic AI · Full-Stack · Embedded Systems",
-    "defaultDescription": "Built deep expertise in system design supplying middleware to 50M+ devices, and recently immersed in building Agentic AI-based products. Also shipped {appCount} personal apps to the App Store."
+    "defaultDescription": "Built deep expertise in system design supplying middleware to 50M+ devices, and recently immersed in building Agentic AI-based products. Also shipped {appCount} personal apps to the App Store.",
+    "name": "Yongsub Lee",
+    "emailCta": "Send email",
+    "githubCta": "GitHub",
+    "yearsLabel": "{years} years of experience"
   },
   "career": {
     "sectionTitle": "Career",

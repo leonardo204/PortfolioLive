@@ -1,5 +1,5 @@
 import { ImageResponse } from 'next/og'
-import { PERSON } from '@/lib/site'
+import { PERSON, careerYears } from '@/lib/site'
 
 export const alt = 'Yongsub Lee — AI Software Engineer'
 export const size = { width: 1200, height: 630 }
@@ -76,7 +76,7 @@ export default async function OpenGraphImage() {
             </div>
           </div>
           <div style={{ marginTop: 16, fontSize: 28, color: '#2b3438', fontWeight: 600 }}>
-            50M+ devices · 14 years · 5 apps on the App Store
+            {`50M+ devices · ${careerYears()}+ years · iOS & macOS apps on the App Store`}
           </div>
         </div>
       </div>

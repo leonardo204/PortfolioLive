@@ -29,13 +29,6 @@ export function Footer() {
             Email
           </a>
 
-          {/* Admin */}
-          <a
-            href="/admin"
-            className="text-xs text-[#abb3b9] hover:text-[#586065] transition-colors"
-          >
-            admin
-          </a>
         </div>
       </div>
     </footer>

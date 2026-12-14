@@ -91,6 +91,17 @@ class PipelineStore:
         )
         return row["id"]
 
+    async def set_repo_public(self, project_id: int, public: bool | None) -> None:
+        """저장소 공개 여부를 적는다. 확인에 실패해 None이면 기존 값을 그대로 둔다."""
+        if public is None:
+            return
+        pool = await get_pool()
+        await pool.execute(
+            "UPDATE portfolio_projects SET repo_public = $2 WHERE id = $1",
+            project_id,
+            public,
+        )
+
     async def replace_embeddings(
         self,
         source_type: str,

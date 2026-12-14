@@ -11,6 +11,7 @@ export function MobileNav() {
   const navItems = [
     { label: t('career'), href: '#career' },
     { label: t('portfolio'), href: '#portfolio' },
+    { label: t('contact'), href: '#contact' },
   ]
 
   return (

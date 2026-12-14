@@ -13,7 +13,7 @@
  */
 
 import { prisma } from '@/lib/prisma'
-import { PERSON, SITE_URL } from '@/lib/site'
+import { PERSON, SITE_URL, careerYears } from '@/lib/site'
 
 // 도커 빌드 시점에는 데이터베이스가 없다. 요청이 올 때 만든다.
 export const dynamic = 'force-dynamic'
@@ -87,9 +87,9 @@ function build(projects: Row[], careers: Career[]): string {
   L.push(`# ${PERSON.nameKo} (${PERSON.nameEn}) — ${PERSON.jobTitleKo}`)
   L.push('')
   L.push(
-    '> 미들웨어를 5,000만 대 넘는 디바이스에 공급한 14년 차 소프트웨어 엔지니어의 포트폴리오.',
+    `> 미들웨어를 5,000만 대 넘는 디바이스에 공급한 경력 ${careerYears()}년 소프트웨어 엔지니어의 포트폴리오.`,
     `> 지금은 ${PERSON.companyKo} ${PERSON.departmentKo}에서 ${PERSON.positionKo}으로 Agentic AI 제품을 만든다.`,
-    '> Portfolio of a software engineer with 14 years of experience, whose middleware ships on',
+    `> Portfolio of a software engineer with ${careerYears()} years of experience, whose middleware ships on`,
     `> more than 50 million devices. Now building Agentic AI products at ${PERSON.companyEn}.`,
   )
   L.push('')

@@ -55,6 +55,9 @@ model PortfolioProject {
   tags          String[]  @default([])
   year          String?
   githubUrl     String?   @map("github_url")
+  // 저장소를 로그인 없이 볼 수 있는지. 비공개면 상세 화면에 GitHub 단추를 두지 않는다(404 방지).
+  // 동기화할 때 로그인 없이 주소를 열어 보고 채운다.
+  repoPublic    Boolean   @default(false) @map("repo_public")
   liveUrl       String?   @map("live_url")
   // App Store 출시작 — 동기화할 때 README에서 자동으로 찾아 채운다.
   appStoreUrl   String?   @map("app_store_url")

@@ -12,7 +12,7 @@ import { PortfolioContent } from '@/components/portfolio/portfolio-content'
 import { ChatWrapper } from '@/components/chat/chat-wrapper'
 import { JsonLd } from '@/components/seo/json-ld'
 import { projectGraph } from '@/lib/structured-data'
-import { SITE_URL, metaFor, alternatesFor } from '@/lib/site'
+import { SITE_URL, PERSON, metaFor, alternatesFor } from '@/lib/site'
 
 /**
  * README의 "스크린샷 추가 예정" 플레이스홀더를
@@ -162,7 +162,7 @@ export default async function PortfolioDetailPage({ params }: Props) {
 
   return (
     <>
-    <JsonLd data={projectGraph({ ...project, title, description }, locale)} />
+    <JsonLd data={projectGraph({ ...project, title, description, githubUrl: project.repoPublic ? project.githubUrl : null }, locale)} />
     <main className="min-h-screen bg-[#f8f9fb]">
       {/* Header */}
       <header className="sticky top-0 z-30 bg-[#f8f9fb]/80 backdrop-blur-md border-b border-[#abb3b9]/10">
@@ -214,7 +214,7 @@ export default async function PortfolioDetailPage({ params }: Props) {
                 ))}
               </div>
             )}
-            {project.githubUrl && (
+            {project.githubUrl && project.repoPublic && (
               <a
                 href={project.githubUrl}
                 target="_blank"
@@ -265,6 +265,29 @@ export default async function PortfolioDetailPage({ params }: Props) {
             <p className="text-lg">{t('preparing')}</p>
           </div>
         )}
+
+        {/* 다 읽은 뒤 바로 연락할 수 있게 글 끝에 연락 단추를 둔다. */}
+        <div className="mt-16 pt-8 border-t border-[#eaeef2] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <p className="text-sm text-[#586065]">
+            {locale === 'en'
+              ? `Interested in this work? Contact ${PERSON.nameEn}.`
+              : `이 프로젝트에 대해 더 궁금하시면 ${PERSON.nameKo}에게 연락해 주십시오.`}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={`mailto:${PERSON.email}`}
+              className="inline-flex items-center px-4 py-2 rounded-full bg-[#0053db] hover:bg-[#0048bf] text-white text-xs font-bold tracking-wide transition-colors"
+            >
+              {locale === 'en' ? 'Send email' : '이메일 보내기'}
+            </a>
+            <Link
+              href={`/${locale}`}
+              className="inline-flex items-center px-4 py-2 rounded-full bg-[#eaeef2] hover:bg-[#e2e9ee] text-[#586065] text-xs font-bold tracking-wide transition-colors"
+            >
+              {locale === 'en' ? 'Back to home' : '첫 화면으로'}
+            </Link>
+          </div>
+        </div>
       </article>
     </main>
     <ChatWrapper />

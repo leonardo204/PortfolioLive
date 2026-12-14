@@ -9,6 +9,27 @@ from ..config import settings
 from ..pipeline.embedder import Embedder
 from ..pipeline.store import PRIMARY_TABLE, FALLBACK_TABLE
 from ..rag.retriever import RAGRetriever
+import httpx
+
+
+async def _is_public_repo(url: str) -> bool | None:
+    """로그인 없이 저장소 주소를 열어 본다. 200이면 공개, 404면 비공개.
+
+    토큰을 붙이면 비공개 저장소도 200이 나오므로 일부러 빈손으로 부른다.
+    네트워크 오류나 그 밖의 코드는 판단을 미루고 None을 돌려준다.
+    """
+    if not url or "github.com" not in url:
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=10, follow_redirects=True) as client:
+            resp = await client.head(url)
+        if resp.status_code == 200:
+            return True
+        if resp.status_code == 404:
+            return False
+    except Exception:
+        pass
+    return None
 
 router = APIRouter(prefix="/agent", tags=["pipeline"])
 
@@ -102,6 +123,7 @@ async def _run_sync_pipeline() -> SyncResult:
                 "app_platforms": project_data.get("app_platforms") or [],
             }
             project_id = await store.upsert_portfolio_project(project_record)
+            await store.set_repo_public(project_id, await _is_public_repo(github_url))
 
             # 4. 청크 분할
             chunks = parser.split_into_chunks(

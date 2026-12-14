@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { getTranslations } from 'next-intl/server'
-import { PERSON, fillCounts } from '@/lib/site'
+import { PERSON, fillCounts, careerYears } from '@/lib/site'
+import { Mail } from 'lucide-react'
 import { getAppStoreCount } from '@/lib/queries/portfolio'
 
 const HERO_KEYS = ['hero_title', 'hero_subtitle', 'hero_description'] as const
@@ -45,6 +46,21 @@ export async function HeroSection({ locale }: Props) {
   return (
     <section className="max-w-7xl mx-auto px-6 md:px-8 py-20 md:py-32 text-left">
       <div className="max-w-3xl">
+        {/*
+          누구인지가 첫 화면에서 바로 보이도록 이름·소속·경력을 제목 위에 둔다.
+          채용 담당자가 가장 먼저 찾는 정보다.
+        */}
+        <p className="mb-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="text-2xl md:text-3xl font-bold text-[#2b3438] tracking-tight">{t('name')}</span>
+          <span className="text-sm md:text-base text-[#586065]">
+            {locale === 'en'
+              ? `${PERSON.positionEn}, ${PERSON.companyEn}`
+              : `${PERSON.companyKo} ${PERSON.departmentKo} ${PERSON.positionKo}`}
+            <span className="mx-2 text-[#abb3b9]">·</span>
+            {t('yearsLabel', { years: careerYears() })}
+          </span>
+        </p>
+
         {/* Main Title */}
         <h1 className="text-6xl md:text-8xl font-extrabold tracking-tight text-[#2b3438] mb-8 leading-[1.05]">
           {titleParts.map((part, i) => (
@@ -73,6 +89,26 @@ export async function HeroSection({ locale }: Props) {
         <p className="text-base md:text-lg text-[#586065] leading-relaxed font-normal max-w-2xl">
           {settings.hero_description}
         </p>
+
+        {/* 연락 단추 — 읽고 바로 연락할 수 있게 첫 화면에 둔다. */}
+        <div id="contact" className="mt-10 flex flex-wrap gap-3 scroll-mt-24">
+          <a
+            href={`mailto:${PERSON.email}`}
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#0053db] hover:bg-[#0048bf] text-white text-sm font-semibold transition-colors"
+          >
+            <Mail size={16} aria-hidden="true" />
+            {t('emailCta')}
+            <span className="hidden sm:inline font-normal text-white/80">{PERSON.email}</span>
+          </a>
+          <a
+            href={PERSON.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#eaeef2] hover:bg-[#e2e9ee] text-[#2b3438] text-sm font-semibold transition-colors"
+          >
+            {t('githubCta')}
+          </a>
+        </div>
       </div>
     </section>
   )
