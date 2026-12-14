@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { unstable_cache } from 'next/cache'
+import { PORTFOLIO_CACHE_TAG } from '@/lib/queries/portfolio'
 import fs from 'fs'
 import path from 'path'
 import { prisma } from '@/lib/prisma'
@@ -43,6 +44,7 @@ function injectStaticScreenshots(markdown: string, slug: string): string {
 // 이 화면은 요청이 올 때마다 서버에서 만든다.
 // next-intl이 요청 정보를 읽기 때문에 미리 만들어 둘 수 없다.
 // 대신 아래 unstable_cache가 데이터베이스 조회 결과를 한 시간 동안 다시 쓴다.
+// 동기화나 관리 화면 저장이 끝나면 PORTFOLIO_CACHE_TAG로 바로 비운다.
 export const dynamic = 'force-dynamic'
 
 const getProject = unstable_cache(
@@ -50,7 +52,7 @@ const getProject = unstable_cache(
     return prisma.portfolioProject.findUnique({ where: { slug } })
   },
   ['portfolio-project'],
-  { revalidate: 3600 }
+  { revalidate: 3600, tags: [PORTFOLIO_CACHE_TAG] }
 )
 
 // README 안의 '../<저장소>/' 링크를 우리 프로젝트 페이지로 잇기 위한 표 (저장소 이름 소문자 → slug)
@@ -66,7 +68,7 @@ const getRepoSlugs = unstable_cache(
     return map
   },
   ['portfolio-repo-slugs'],
-  { revalidate: 3600 }
+  { revalidate: 3600, tags: [PORTFOLIO_CACHE_TAG] }
 )
 
 interface Props {

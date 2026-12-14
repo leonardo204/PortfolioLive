@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAdminAuth } from '@/lib/admin-auth'
+import { revalidateTag } from 'next/cache'
+import { PORTFOLIO_CACHE_TAG } from '@/lib/queries/portfolio'
 
 export async function GET(request: NextRequest) {
   const auth = await requireAdminAuth(request)
@@ -130,6 +132,8 @@ export async function PUT(request: NextRequest) {
       },
     })
 
+    // 관리 화면에서 고친 값이 상세 화면에 바로 보이게 캐시를 비운다.
+    revalidateTag(PORTFOLIO_CACHE_TAG)
     return NextResponse.json(project)
   } catch {
     return NextResponse.json(

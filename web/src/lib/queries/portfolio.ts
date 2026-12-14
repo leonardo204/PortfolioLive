@@ -1,6 +1,9 @@
 import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 
+/** 포트폴리오 데이터 캐시 이름표. 동기화·관리 화면 저장 뒤 revalidateTag로 한 번에 비운다. */
+export const PORTFOLIO_CACHE_TAG = 'portfolio'
+
 /** 목록·상세에서 공통으로 쓰는 필드 */
 const LIST_FIELDS = {
   id: true,
@@ -113,7 +116,7 @@ export const getAppStoreCount = unstable_cache(
     }
   },
   ['app-store-count'],
-  { revalidate: 300 }
+  { revalidate: 300, tags: [PORTFOLIO_CACHE_TAG] }
 )
 
 export type PortfolioProjectItem = Awaited<ReturnType<typeof getPortfolioProjects>>[number]
