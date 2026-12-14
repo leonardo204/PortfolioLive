@@ -1,0 +1,34 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// PortfolioLive 채팅 에이전트(기존 agent/ 의 FastAPI + LangGraph 를 옮긴 것).
+	// workers.dev 주소로만 공개합니다. 라우트와 사용자 도메인은 두지 않습니다.
+	"name": "portfoliolive-agent",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-01",
+	"workers_dev": true,
+	"observability": { "enabled": true },
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "portfoliolive",
+			"database_id": "af9ed0aa-167f-46a1-a2d5-f2cefdea7ef2"
+		}
+	],
+	"vectorize": [
+		// 주 모델 google/gemini-embedding-001, 768차원, 코사인
+		{ "binding": "VEC_GEMINI", "index_name": "portfoliolive-gemini" },
+		// 예비 모델 openai/text-embedding-3-large, 768차원
+		{ "binding": "VEC_OPENAI", "index_name": "portfoliolive-openai" }
+	],
+	// 비밀이 아닌 설정값입니다. 기존 config.py 기본값과 운영 server.env 값을 옮겼습니다.
+	// AI_PROXY_TOKEN 은 `wrangler secret put AI_PROXY_TOKEN` 으로만 넣습니다.
+	"vars": {
+		"AI_PROXY_URL": "https://ai.zerolive.co.kr",
+		"AI_EMBEDDING_MODEL": "google/gemini-embedding-001",
+		"AI_EMBEDDING_DIMENSIONS": "768",
+		"AI_EMBEDDING_FALLBACK_MODEL": "openai/text-embedding-3-large",
+		"RAG_MIN_SIMILARITY": "0.63",
+		"RAG_MIN_SIMILARITY_FALLBACK": "0.44",
+		"RAG_MIN_RESULTS": "2"
+	}
+}
