@@ -1,0 +1,23 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// me.zerolive.co.kr 웹(Next.js). 3단계에서 OpenNext 빌드 설정(main·assets)을 채운다.
+	"name": "portfoliolive-web",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "portfoliolive",
+			"database_id": "af9ed0aa-167f-46a1-a2d5-f2cefdea7ef2",
+			// 스키마 변경은 이 폴더의 SQL 파일로 한다. 원본은 prisma/schema.prisma 이고
+			// `prisma migrate diff` 로 만든 뒤 JSON 기본값('[]', '{}')에 따옴표를 붙인다.
+			"migrations_dir": "migrations"
+		}
+	],
+	"vectorize": [
+		// 주 모델 google/gemini-embedding-001, 768차원
+		{ "binding": "VEC_GEMINI", "index_name": "portfoliolive-gemini" },
+		// 예비 모델 openai/text-embedding-3-large, 768차원
+		{ "binding": "VEC_OPENAI", "index_name": "portfoliolive-openai" }
+	]
+}

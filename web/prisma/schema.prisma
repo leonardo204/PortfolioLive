@@ -1,11 +1,13 @@
+// Cloudflare D1(SQLite)에서 돈다. Worker 안에서는 @prisma/adapter-d1 으로 붙고,
+// 로컬 도구(마이그레이션 생성·데이터 이관)는 DATABASE_URL 의 SQLite 파일을 쓴다.
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
 generator client {
-  provider      = "prisma-client-js"
-  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
 }
 
 model Career {
@@ -51,8 +53,8 @@ model PortfolioProject {
   title         String
   description   String?
   category      String?
-  technologies  String[]  @default([])
-  tags          String[]  @default([])
+  technologies  Json      @default("[]")
+  tags          Json      @default("[]")
   year          String?
   githubUrl     String?   @map("github_url")
   // 저장소를 로그인 없이 볼 수 있는지. 비공개면 상세 화면에 GitHub 단추를 두지 않는다(404 방지).
@@ -63,7 +65,7 @@ model PortfolioProject {
   appStoreUrl   String?   @map("app_store_url")
   // 어느 기기용인지 — 동기화할 때 App Store 에 물어 받는다.
   // README 태그는 저장소 분류용이라 실제와 어긋날 때가 있어 따로 둔다.
-  appPlatforms  String[]  @default([]) @map("app_platforms")
+  appPlatforms  Json      @default("[]") @map("app_platforms")
   readmeRaw     String?   @map("readme_raw")
   sortOrder     Int       @default(0) @map("sort_order")
   // 대표작 — 첫 화면 맨 위에 크게 보여줄 프로젝트. 관리 화면에서 켜고 끈다.
@@ -74,7 +76,7 @@ model PortfolioProject {
   // EN fields
   titleEn       String?   @map("title_en")
   descriptionEn String?   @map("description_en")
-  readmeRawEn   String?   @map("readme_raw_en") @db.Text
+  readmeRawEn   String?   @map("readme_raw_en")
 
   // 대표작만 빠르게 뽑는 인덱스. 20260904 마이그레이션이 만들어 둔 것을
   // 여기에도 적어 둔다 — 선언이 없으면 prisma 가 DB 에 없는 인덱스로 보고 지우려 든다.
@@ -172,7 +174,7 @@ model AdminCredential {
   id         String   @id                       // 기기가 준 자격 증명 ID (base64url)
   publicKey  Bytes    @map("public_key")
   counter    BigInt   @default(0)               // 재사용 공격 탐지용 서명 횟수
-  transports String[] @default([])              // usb, nfc, ble, internal, hybrid
+  transports Json     @default("[]")              // usb, nfc, ble, internal, hybrid
   deviceType String   @default("") @map("device_type")   // singleDevice | multiDevice
   backedUp   Boolean  @default(false) @map("backed_up")  // 기기 간 동기화 여부
   label      String                             // 목록에서 알아볼 이름 (예: 맥북 Touch ID)
@@ -207,14 +209,21 @@ model AdminLoginBlock {
   @@map("admin_login_blocks")
 }
 
-// ─────────────────────────────────────────────────────────────
-// prisma 가 모르는 표 — embeddings · embeddings_fallback · embeddings_backup_pre_proxy
-//
-// 셋 다 pgvector 의 vector(768) 칸을 쓴다. prisma 가 다루지 못하는 형이라
-// 여기에 적지 않고, deploy.sh 의 CREATE TABLE 과 agent 쪽 store.py 가 맡는다.
-// 넣고 빼는 것도 agent 만 한다(웹은 이 표를 읽지 않는다).
-//
-// 주의: 이 파일에 없으므로 prisma migrate dev 를 돌리면 세 표를 지우라고 제안한다.
-// 배포는 migrate deploy 만 쓰므로 그 경로에서는 지워지지 않는다. 로컬에서 dev 를
-// 쓸 일이 생기면 제안에 나온 DROP TABLE 세 줄을 지우고 적용한다.
-// ─────────────────────────────────────────────────────────────
+/// RAG 검색용 청크 본문. 벡터는 Vectorize 인덱스 두 개에 같은 id 로 들어 있다.
+///  - portfoliolive-gemini : 주 모델(google/gemini-embedding-001, 768차원)
+///  - portfoliolive-openai : 예비 모델(openai/text-embedding-3-large, 768차원)
+/// Vectorize 는 벡터와 id 만 돌려주므로 본문·구역 이름은 이 표에서 id 로 찾는다.
+model RagChunk {
+  id          Int      @id @default(autoincrement())
+  sourceType  String   @map("source_type")
+  sourceId    Int      @map("source_id")
+  section     String   @default("")
+  content     String
+  metadata    Json     @default("{}")
+  chunkIndex  Int      @default(0) @map("chunk_index")
+  totalChunks Int      @default(1) @map("total_chunks")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([sourceType, sourceId])
+  @@map("rag_chunks")
+}
