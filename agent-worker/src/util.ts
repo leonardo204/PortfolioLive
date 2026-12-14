@@ -31,3 +31,31 @@ export const log = {
   warn: (msg: string) => console.warn(msg),
   error: (msg: string) => console.error(msg),
 };
+
+// 파이썬 str.isspace() 가 공백으로 보는 문자들입니다. JS trim() 은 BOM(﻿)을 지우고
+// \x1c~\x1f, \x85 는 남겨 결과가 달라지므로, README 처리에서는 이 목록을 씁니다.
+const PY_WHITESPACE = " \t\n\v\f\r\x1c\x1d\x1e\x1f\x85\xa0                　";
+
+/** 파이썬 str.strip() (인자 없음) 과 같습니다. */
+export function pyWsStrip(s: string): string {
+  return pyStrip(s, PY_WHITESPACE);
+}
+
+/** 파이썬 str.lstrip(chars) 와 같습니다. */
+export function pyLStrip(s: string, chars: string): string {
+  let start = 0;
+  while (start < s.length && chars.includes(s[start])) start++;
+  return s.slice(start);
+}
+
+/** 파이썬 str.rstrip(chars) 와 같습니다. */
+export function pyRStrip(s: string, chars: string): string {
+  let end = s.length;
+  while (end > 0 && chars.includes(s[end - 1])) end--;
+  return s.slice(0, end);
+}
+
+/** 파이썬 list(dict.fromkeys(items)) 처럼 순서를 지키며 중복을 제거합니다. */
+export function uniq<T>(items: T[]): T[] {
+  return Array.from(new Set(items));
+}

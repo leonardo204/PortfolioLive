@@ -9,6 +9,9 @@ export interface Env {
   DB: D1Database;
   VEC_GEMINI: VectorizeIndex;
   VEC_OPENAI: VectorizeIndex;
+  // GitHub 동기화 워크플로(pipeline/sync.ts)와 완료 알림을 받을 웹 Worker
+  SYNC_WORKFLOW: Workflow;
+  WEB: Fetcher;
 
   AI_PROXY_URL?: string;
   AI_PROXY_TOKEN?: string;
@@ -18,6 +21,10 @@ export interface Env {
   RAG_MIN_SIMILARITY?: string;
   RAG_MIN_SIMILARITY_FALLBACK?: string;
   RAG_MIN_RESULTS?: string;
+
+  // 비밀값(wrangler secret put). GitHub API 토큰과 웹 캐시 비우기 요청용 공유 비밀입니다.
+  GITHUB_TOKEN?: string;
+  SYNC_CALLBACK_SECRET?: string;
 }
 
 export interface Settings {

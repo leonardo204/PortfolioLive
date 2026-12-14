@@ -1,8 +1,10 @@
 /**
  * PortfolioLive 채팅 에이전트 워커 (agent/src/main.py, routers/agent.py 를 옮긴 것)
  *
- * POST /awp          AG-UI 프로토콜 SSE 응답
- * GET  /agent/health 상태 확인
+ * POST /awp                       AG-UI 프로토콜 SSE 응답
+ * POST /agent/pipeline/sync        GitHub 동기화 시작(202 와 id, 진행 중이면 409)
+ * GET  /agent/pipeline/sync/<id>   동기화 상태와 결과
+ * GET  /agent/health               상태 확인
  * GET  /             동작 확인
  *
  * SSE 이벤트 순서와 JSON 모양은 파이썬 ag_ui EventEncoder 출력과 같습니다.
@@ -13,7 +15,11 @@ import { type Ctx, type Env, loadSettings } from "./config";
 import { runPortfolioGraph } from "./graph/agent";
 import type { AgentState, ChatMessage } from "./graph/state";
 import { userMessageFor } from "./llm/factory";
+import { acquireSyncLock, releaseSyncLock } from "./pipeline/sync";
 import { log, sleep } from "./util";
+
+// 워크플로 클래스는 wrangler.jsonc 의 workflows.class_name 과 이름이 같아야 합니다.
+export { SyncWorkflow } from "./pipeline/sync";
 
 // 그래프 전체 실행 상한(초).
 // 최악의 경우: supervisor 8초 + 질의 재작성 5초 + career/technical(pro 모델 도구 호출
@@ -192,6 +198,36 @@ export default {
     }
     if (url.pathname === "/" && req.method === "GET") {
       return json({ message: "PortfolioLive Agent is running" }, req);
+    }
+
+    // GitHub 동기화 시작. 웹 Worker 가 서비스 바인딩으로만 부릅니다(workers_dev 꺼짐).
+    if (url.pathname === "/agent/pipeline/sync" && req.method === "POST") {
+      const id = crypto.randomUUID();
+      const lock = await acquireSyncLock(env, id);
+      if (!lock.acquired) {
+        log.info("[Pipeline] Sync already in progress, rejecting duplicate request");
+        return json({ detail: "Pipeline sync already in progress", id: lock.holder }, req, 409);
+      }
+      try {
+        await env.SYNC_WORKFLOW.create({ id });
+      } catch (e) {
+        await releaseSyncLock(env, id).catch(() => undefined);
+        log.error(`[Pipeline] 워크플로 시작 실패: ${(e as Error)?.message ?? e}`);
+        return json({ detail: "동기화를 시작하지 못했습니다." }, req, 500);
+      }
+      return json({ id, status: "queued" }, req, 202);
+    }
+
+    // 동기화 상태. output 은 기존 SyncResult 와 같은 모양입니다(끝난 뒤에만 채워짐).
+    const statusMatch = /^\/agent\/pipeline\/sync\/([A-Za-z0-9_-]{1,100})$/.exec(url.pathname);
+    if (statusMatch && req.method === "GET") {
+      try {
+        const instance = await env.SYNC_WORKFLOW.get(statusMatch[1]);
+        const st = await instance.status();
+        return json({ id: statusMatch[1], status: st.status, output: st.output ?? null, error: st.error ?? null }, req);
+      } catch {
+        return json({ detail: "Not Found" }, req, 404);
+      }
     }
 
     if (url.pathname === "/awp" && req.method === "POST") {

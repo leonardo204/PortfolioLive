@@ -6,13 +6,15 @@
  * 무관하게 발생하므로 짧게 몇 번 다시 시도하고, 그래도 안 되면 예비 모델로 넘어갑니다.
  * 예비 모델은 벡터 공간이 달라 전용 색인에서 검색해야 합니다.
  *
- * 일괄 색인 경로(embed_texts)는 GitHub 동기화 단계에서 옮길 예정이라 여기에는 없습니다.
+ * 일괄 색인 경로(embedTexts)는 GitHub 동기화 워크플로(pipeline/sync.ts)가 씁니다.
  */
 
 import type { Ctx } from "../config";
 import { ProxyError, buildMeta, proxyPost } from "../llm/factory";
 import { log, sleep } from "../util";
 
+// 한 번에 보낼 문장 수. 프록시 8MB 본문 상한과 응답 크기를 고려한 값입니다.
+const BATCH_SIZE = 50;
 const MAX_RETRIES = 3;
 const RETRY_DELAY = 2.0;
 const EMBED_TIMEOUT = 60.0;
@@ -43,6 +45,15 @@ function cachePut(key: string, value: number[]): void {
     const oldest = queryCache.keys().next().value as string;
     queryCache.delete(oldest);
   }
+}
+
+/** 텍스트 목록을 지정한 모델로 임베딩합니다. BATCH_SIZE 개씩 나눠 보냅니다. */
+export async function embedTexts(ctx: Ctx, texts: string[], model: string): Promise<number[][]> {
+  const all: number[][] = [];
+  for (let i = 0; i < texts.length; i += BATCH_SIZE) {
+    all.push(...(await embedBatchWithRetry(ctx, texts.slice(i, i + BATCH_SIZE), model)));
+  }
+  return all;
 }
 
 /** 질의 임베딩. 주 모델이 막히면 예비 모델로 넘어갑니다. [벡터, 실제 사용한 모델] 을 돌려줍니다. */

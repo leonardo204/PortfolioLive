@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 // createHmac 은 Workers 의 nodejs_compat 에서 그대로 동작합니다.
 import { createHmac } from 'crypto'
+import { startPipelineSync } from '@/lib/pipeline-sync'
 
 function verifySignature(payload: string, signature: string, secret: string): boolean {
   if (!secret) return true // secret 미설정 시 검증 스킵 (개발 환경)
@@ -29,12 +30,24 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // TODO(Cloudflare 이관): 저장소 동기화(/agent/pipeline/sync)는 아직 portfoliolive-agent Worker 로
-  // 옮기지 않았습니다. 옮긴 뒤 after() 안에서 AGENT 서비스 바인딩으로 호출하고,
-  // 끝나면 revalidateTag(PORTFOLIO_CACHE_TAG) 로 포트폴리오 캐시를 비우도록 되돌립니다.
-  // 서명 검증은 위에서 그대로 합니다.
+  // push 이벤트: 에이전트 Worker 의 동기화 워크플로를 시작하고 바로 202 를 돌려줍니다.
+  // 캐시 비우기는 워크플로가 끝날 때 /api/v1/github/sync/complete 로 따로 요청합니다.
+  // 이미 진행 중이면 이번 요청은 건너뜁니다(기존과 같이 202 로 응답).
   if (event === 'push') {
-    return NextResponse.json({ error: '동기화 기능을 이전하는 중입니다.' }, { status: 503 })
+    try {
+      const result = await startPipelineSync()
+      if (result.kind === 'started') {
+        return NextResponse.json({ ok: true, id: result.id, message: 'Pipeline sync triggered' }, { status: 202 })
+      }
+      if (result.kind === 'busy') {
+        console.log('[Webhook] Pipeline sync already in progress, skipping duplicate')
+        return NextResponse.json({ ok: true, id: result.id, message: 'Pipeline sync already in progress' }, { status: 202 })
+      }
+      console.error(`[Webhook] Pipeline sync start failed: ${result.status} ${result.detail}`)
+    } catch (err) {
+      console.error('[Webhook] Pipeline sync error:', err)
+    }
+    return NextResponse.json({ error: 'Pipeline sync start failed' }, { status: 502 })
   }
 
   // 다른 이벤트는 무시
