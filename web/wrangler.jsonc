@@ -42,6 +42,10 @@
 		// 채팅 에이전트(portfoliolive-agent). 공개 주소 없이 이 바인딩으로만 부릅니다.
 		{ "binding": "AGENT", "service": "portfoliolive-agent" }
 	],
+	"send_email": [
+		// 문의 알림 메일. 받는 주소는 Email Routing 목적지로 인증된 주소로 고정합니다.
+		{ "name": "SEND_EMAIL", "destination_address": "zerolive7@gmail.com" }
+	],
 	"r2_buckets": [
 		// unstable_cache·fetch 결과를 보관하는 OpenNext 증분 캐시
 		{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "portfoliolive-next-cache" }
