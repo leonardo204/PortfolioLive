@@ -8,6 +8,7 @@
  */
 
 import { log, pyRStrip, pyWsStrip, uniq } from "../util";
+import { extractReadmeFields } from "./markdown";
 
 const GITHUB_API = "https://api.github.com";
 export const REPO_OWNER = "leonardo204";
@@ -40,6 +41,13 @@ export interface ProjectData {
   title_en: string;
   app_store_url: string;
   app_platforms: string[];
+  app_icon_url: string;
+  app_released_at: string;
+  role: string;
+  highlight: string;
+  period: string;
+  role_en: string;
+  highlight_en: string;
 }
 
 function githubHeaders(token: string): Record<string, string> {
@@ -148,6 +156,11 @@ export async function fetchProject(
 
   // 출시한 앱이면 README 에 스토어 주소가 있습니다. 있으면 어느 기기용인지도 함께 확인합니다.
   const appStoreUrl = findAppStoreUrl(readme) || findAppStoreUrl(readmeEn);
+  const app = await fetchAppStoreInfo(appStoreUrl);
+
+  // 본문의 '- **역할**: 값' 같은 줄에서 역할, 성과, 기간을 읽습니다(관리 화면 값이 있으면 그 값이 우선).
+  const ko = extractReadmeFields(readme, { role: ["역할"], highlight: ["성과"], period: ["기간"] });
+  const en = extractReadmeFields(readmeEn, { role: ["Role"], highlight: ["Highlight"] });
 
   return {
     repo: dirName,
@@ -161,7 +174,14 @@ export async function fetchProject(
     description_en: enMeta?.description ?? "",
     title_en: enMeta?.title ?? "",
     app_store_url: appStoreUrl,
-    app_platforms: await fetchAppPlatforms(appStoreUrl),
+    app_platforms: app.platforms,
+    app_icon_url: app.icon_url,
+    app_released_at: app.released_at,
+    role: ko.role ?? "",
+    highlight: ko.highlight ?? "",
+    period: ko.period ?? "",
+    role_en: en.role ?? "",
+    highlight_en: en.highlight ?? "",
   };
 }
 
@@ -293,14 +313,23 @@ function platformsFromItem(item: any): string[] {
   return PLATFORM_ORDER.filter((p) => found.has(p));
 }
 
+export interface AppStoreInfo {
+  platforms: string[];
+  /** 앱 아이콘 주소(artworkUrl512, 없으면 artworkUrl100) */
+  icon_url: string;
+  /** 첫 출시 연월 "YYYY-MM" */
+  released_at: string;
+}
+
 /**
- * App Store 에 이 앱이 어느 기기용인지 묻습니다.
+ * App Store 에 이 앱이 어느 기기용인지, 아이콘과 첫 출시일을 한 번의 조회로 묻습니다.
  * README 의 태그(ios 등)는 저장소 분류용이라 실제와 다를 수 있어 스토어 값을 따로 받습니다.
- * 조회에 실패하면 빈 목록을 돌려주고, 저장할 때 기존 값을 그대로 둡니다.
+ * 조회에 실패하면 빈 값을 돌려주고, 저장할 때 기존 값을 그대로 둡니다.
  */
-export async function fetchAppPlatforms(appStoreUrl: string): Promise<string[]> {
+export async function fetchAppStoreInfo(appStoreUrl: string): Promise<AppStoreInfo> {
+  const info: AppStoreInfo = { platforms: [], icon_url: "", released_at: "" };
   const appId = appStoreId(appStoreUrl);
-  if (!appId) return [];
+  if (!appId) return info;
 
   for (const country of ["kr", "us"]) {
     try {
@@ -313,14 +342,72 @@ export async function fetchAppPlatforms(appStoreUrl: string): Promise<string[]> 
       const data: any = await resp.json();
       const results: any[] = data?.results || [];
       if (results.length > 0) {
-        const platforms = platformsFromItem(results[0]);
-        if (platforms.length > 0) return platforms;
+        const item = results[0];
+        if (!info.icon_url) info.icon_url = String(item?.artworkUrl512 || item?.artworkUrl100 || "");
+        if (!info.released_at) {
+          const rd = /^(\d{4}-\d{2})/.exec(String(item?.releaseDate || ""));
+          if (rd) info.released_at = rd[1];
+        }
+        const platforms = platformsFromItem(item);
+        if (platforms.length > 0) {
+          info.platforms = platforms;
+          return info;
+        }
       }
     } catch (e) {
       log.warn(`[GitHubFetcher] App Store 조회 실패(${country}, ${appId}): ${(e as Error)?.message ?? e}`);
     }
   }
-  return [];
+  // iTunes 조회 주소는 Cloudflare Worker 에서 부르면 Apple 이 403 으로 막습니다(2026-12 실측).
+  // 그때는 App Store 앱 페이지에서 아이콘과 첫 출시일만 읽습니다. 기기 목록은 페이지 값이
+  // 실제와 다를 때가 있어 읽지 않습니다(기존 값 유지).
+  if (!info.icon_url || !info.released_at) {
+    const page = await fetchAppPage(appId);
+    if (!info.icon_url) info.icon_url = page.icon_url;
+    if (!info.released_at) info.released_at = page.released_at;
+  }
+  return info;
+}
+
+/**
+ * App Store 앱 페이지에서 아이콘과 첫 출시 연월을 읽습니다.
+ *  - 아이콘: 페이지의 구조화 데이터(SoftwareApplication.image)를 512px 정사각형 주소로 바꿉니다.
+ *  - 첫 출시: 버전 기록의 날짜 중 가장 이른 날짜입니다. 버전이 많으면 기록 일부만 나올 수 있어,
+ *    저장할 때 기존 값이 있으면 기존 값을 그대로 둡니다.
+ */
+async function fetchAppPage(appId: string): Promise<{ icon_url: string; released_at: string }> {
+  const out = { icon_url: "", released_at: "" };
+  try {
+    const resp = await fetch(`https://apps.apple.com/kr/app/id${encodeURIComponent(appId)}`, {
+      redirect: "follow",
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15",
+        "Accept-Language": "ko",
+      },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!resp.ok) {
+      await resp.body?.cancel();
+      throw new Error(`HTTP ${resp.status}`);
+    }
+    const html = await resp.text();
+    for (const m of html.matchAll(/<script[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/g)) {
+      try {
+        const j: any = JSON.parse(m[1]);
+        if (j?.["@type"] === "SoftwareApplication" && typeof j.image === "string") {
+          out.icon_url = j.image.replace(/\/[^/]+$/, "/512x512bb.png");
+          break;
+        }
+      } catch {
+        // 다른 구조화 데이터는 건너뜁니다.
+      }
+    }
+    const dates = [...html.matchAll(/<time datetime="(\d{4}-\d{2})-\d{2}/g)].map((m) => m[1]).sort();
+    if (dates.length > 0) out.released_at = dates[0];
+  } catch (e) {
+    log.warn(`[GitHubFetcher] App Store 앱 페이지 조회 실패(${appId}): ${(e as Error)?.message ?? e}`);
+  }
+  return out;
 }
 
 /**

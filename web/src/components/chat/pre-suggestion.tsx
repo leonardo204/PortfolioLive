@@ -3,15 +3,15 @@
 import { useTranslations, useLocale } from 'next-intl'
 
 const SUGGESTIONS_KO = [
-  '어떤 기술을 주로 사용하나요?',
-  'AI 프로젝트 경험을 알려주세요',
-  '최근 프로젝트는 무엇인가요?',
+  '현재 맡고 있는 역할은 무엇인가요?',
+  'AI 프로젝트에서 리딩한 일을 알려주세요',
+  '셋톱박스 개발 경력은 어느 정도인가요?',
 ]
 
 const SUGGESTIONS_EN = [
-  'What technologies do you mainly use?',
-  'Tell me about your AI project experience',
-  'What are your recent projects?',
+  'What is your current role?',
+  'What have you led in AI projects?',
+  'How much set-top box experience do you have?',
 ]
 
 interface PreSuggestionProps {

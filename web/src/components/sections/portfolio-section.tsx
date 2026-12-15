@@ -52,7 +52,7 @@ export async function PortfolioSection({ locale }: Props) {
 
       {/* 2. App Store에 올린 앱 — 바탕색을 달리해 다른 묶음임을 드러낸다 */}
       {apps.length > 0 && (
-        <div className="mb-20 md:mb-24 bg-[#f1f4f7] rounded-2xl p-6 md:p-10">
+        <div className="mb-20 md:mb-24 bg-[#f1f4f7] rounded-2xl p-4 sm:p-6 md:p-10">
           <SubHeading label={t('apps')} count={apps.length} />
           <AppShowcase projects={apps} locale={locale} />
         </div>

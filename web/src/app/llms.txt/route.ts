@@ -89,7 +89,7 @@ function build(projects: Row[], careers: Career[]): string {
   const apps = projects.filter((p) => p.appStoreUrl)
   const featured = projects.filter((p) => p.featured)
 
-  L.push(`# ${PERSON.nameKo} (${PERSON.nameEn}) — ${PERSON.jobTitleKo}`)
+  L.push(`# ${PERSON.nameKo} (${PERSON.nameEn}), ${PERSON.jobTitleKo}`)
   L.push('')
   L.push(
     `> 미들웨어를 5,000만 대 넘는 디바이스에 공급한 경력 ${careerYears()}년 소프트웨어 엔지니어의 포트폴리오.`,
@@ -117,7 +117,7 @@ function build(projects: Row[], careers: Career[]): string {
         .filter(Boolean)
         .join(' ')
       const role = [c.department, c.position].filter(Boolean).join(' · ')
-      L.push(`- ${who} — ${role} · ${span}`)
+      L.push(`- ${who}: ${role} · ${span}`)
       const s = oneLine(c.summary, 180)
       if (s) L.push(`  ${s}`)
     }
@@ -147,7 +147,7 @@ function build(projects: Row[], careers: Career[]): string {
     L.push('')
     for (const p of featured) {
       const d = oneLine(p.description ?? p.descriptionEn, 120)
-      L.push(`- ${p.title}${p.year ? ` (${p.year})` : ''} — ${SITE_URL}/ko/portfolio/${p.slug}`)
+      L.push(`- ${p.title}${p.year ? ` (${p.year})` : ''}: ${SITE_URL}/ko/portfolio/${p.slug}`)
       if (d) L.push(`  ${d}`)
     }
     L.push('')
@@ -169,7 +169,7 @@ function build(projects: Row[], careers: Career[]): string {
       L.push(`### ${cat}`)
       for (const p of list) {
         const tech = p.technologies?.length ? ` [${p.technologies.slice(0, 5).join(', ')}]` : ''
-        L.push(`- ${p.title} — ${SITE_URL}/ko/portfolio/${p.slug}${tech}`)
+        L.push(`- ${p.title}: ${SITE_URL}/ko/portfolio/${p.slug}${tech}`)
       }
       L.push('')
     }

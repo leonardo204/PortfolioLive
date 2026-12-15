@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { asStringArray } from '@/lib/utils'
+import { stripMarkdown } from '@/lib/project-text'
 
 /** 포트폴리오 데이터 캐시 이름표. 동기화·관리 화면 저장 뒤 revalidateTag로 한 번에 비운다. */
 export const PORTFOLIO_CACHE_TAG = 'portfolio'
@@ -18,9 +19,17 @@ const LIST_FIELDS = {
   tags: true,
   year: true,
   githubUrl: true,
+  repoPublic: true,
   liveUrl: true,
   appStoreUrl: true,
   appPlatforms: true,
+  appIconUrl: true,
+  appReleasedAt: true,
+  role: true,
+  roleEn: true,
+  highlight: true,
+  highlightEn: true,
+  period: true,
   featured: true,
   featuredOrder: true,
   sortOrder: true,
@@ -32,6 +41,10 @@ type Row = {
   titleEn: string | null
   description: string | null
   descriptionEn: string | null
+  role: string | null
+  roleEn: string | null
+  highlight: string | null
+  highlightEn: string | null
 }
 
 type JsonArrays = {
@@ -75,14 +88,22 @@ function sortTitlesWithinYear<T extends { year: string | null; title: string }>(
   return out
 }
 
-/** 영어 화면이면 영문 필드를 앞에 세운다. 영문이 비어 있으면 한글을 그대로 쓴다. */
+/**
+ * 영어 화면이면 영문 필드를 앞에 세운다. 영문이 비어 있으면 한글을 그대로 쓴다.
+ * 설명은 README 에서 온 마크다운 기호(**, 백틱, 링크)를 지워 화면에 낸다.
+ */
 function localize<T extends Row>(rows: T[], locale: string): T[] {
-  if (locale !== 'en') return rows
-  return rows.map((r) => ({
-    ...r,
-    title: r.titleEn || r.title,
-    description: r.descriptionEn || r.description,
-  }))
+  const en = locale === 'en'
+  return rows.map((r) => {
+    const description = en ? r.descriptionEn || r.description : r.description
+    return {
+      ...r,
+      title: en ? r.titleEn || r.title : r.title,
+      description: description ? stripMarkdown(description) : description,
+      role: en ? r.roleEn || r.role : r.role,
+      highlight: en ? r.highlightEn || r.highlight : r.highlight,
+    }
+  })
 }
 
 export async function getPortfolioProjects(locale: string = 'ko') {

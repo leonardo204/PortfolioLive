@@ -11,7 +11,20 @@
     "name": "Yongsub Lee",
     "emailCta": "Send email",
     "githubCta": "GitHub",
-    "yearsLabel": "{years} years of experience"
+    "yearsLabel": "{years} years of experience",
+    "askAiCta": "Ask AI about my career",
+    "stats": {
+      "careerUnit": "yrs",
+      "careerLabel": "Software engineering (since 2010)",
+      "devicesValue": "50M+",
+      "devicesUnit": "devices",
+      "devicesLabel": "Devices running platforms I helped build",
+      "stbValue": "30+",
+      "stbUnit": "projects",
+      "stbLabel": "Set-top box middleware projects",
+      "appsUnit": "apps",
+      "appsLabel": "iOS and macOS apps on the App Store"
+    }
   },
   "career": {
     "sectionTitle": "Career",
@@ -37,10 +50,11 @@
     "copyright": "© 2026 Yongsub Lee"
   },
   "chat": {
-    "trigger": "Any questions?",
+    "trigger": "Ask AI about my career",
     "title": "Chat",
     "placeholder": "Type a message...",
-    "welcome": "Hi! I'm Yongsub's AI assistant.\nFeel free to ask about his career, skills, and projects."
+    "welcome": "Hi! I'm Yongsub's AI assistant.\nFeel free to ask about his career, skills, and projects.",
+    "triggerExample": "\"What was your role in AI projects?\""
   },
   "notFound": {
     "title": "Page Not Found",

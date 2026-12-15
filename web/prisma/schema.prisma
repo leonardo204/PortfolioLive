@@ -77,6 +77,15 @@ model PortfolioProject {
   titleEn       String?   @map("title_en")
   descriptionEn String?   @map("description_en")
   readmeRawEn   String?   @map("readme_raw_en")
+  // 대표작 카드의 역할, 성과, 기간. 관리 화면 값이 우선이고 비어 있으면 동기화가 README 에서 채운다.
+  role          String?
+  roleEn        String?   @map("role_en")
+  highlight     String?
+  highlightEn   String?   @map("highlight_en")
+  period        String?
+  // App Store 아이콘과 첫 출시 연월("YYYY-MM"). 동기화할 때 스토어 조회 결과로 채운다.
+  appIconUrl    String?   @map("app_icon_url")
+  appReleasedAt String?   @map("app_released_at")
 
   // 대표작만 빠르게 뽑는 인덱스. 20260904 마이그레이션이 만들어 둔 것을
   // 여기에도 적어 둔다 — 선언이 없으면 prisma 가 DB 에 없는 인덱스로 보고 지우려 든다.

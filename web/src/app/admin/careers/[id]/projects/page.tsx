@@ -185,7 +185,7 @@ export default function AdminProjectsPage() {
         <div className="flex items-start justify-between">
           <div>
             <h1 className="text-2xl font-semibold text-gray-900">
-              {career ? career.company : '회사'} — 프로젝트
+              {career ? career.company : '회사'} 프로젝트
             </h1>
             {career && (
               <p className="text-sm text-gray-500 mt-1">

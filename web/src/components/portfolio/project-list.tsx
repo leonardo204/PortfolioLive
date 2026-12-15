@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { StatusBadge } from './status-badge'
+import { periodLabel } from '@/lib/project-text'
 import type { PortfolioListItem } from '@/lib/queries/portfolio'
 
 interface Props {
@@ -15,7 +16,7 @@ interface Props {
  * 전체 프로젝트 목록.
  *
  * 대표작·앱과 달리 수가 많아 카드로 늘어놓으면 어디를 봐야 할지 알기 어렵다.
- * 그래서 한 줄에 하나씩, 왼쪽에 연도를 세워 훑어 내려가기 좋게 했다.
+ * 그래서 한 줄에 하나씩, 왼쪽에 기간을 세워 훑어 내려가기 좋게 했다.
  */
 export function ProjectList({ projects, locale }: Props) {
   const t = useTranslations('portfolio')
@@ -74,14 +75,14 @@ export function ProjectList({ projects, locale }: Props) {
             <li key={project.id} className="border-b border-[#abb3b9]/15">
               <Link
                 href={`/${locale}/portfolio/${project.slug}`}
-                className="group grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-6 py-5 px-2 -mx-2 rounded-lg hover:bg-white transition-colors duration-200"
+                className="group grid grid-cols-1 sm:grid-cols-[10.5rem_1fr] gap-1.5 sm:gap-6 py-5 px-2 -mx-2 rounded-lg hover:bg-white transition-colors duration-200"
               >
-                {/* 연도 — 훑어 내려갈 때 기준점이 된다 */}
-                <span className="sm:col-span-2 text-[11px] font-mono text-[#abb3b9] uppercase tracking-widest sm:pt-1 tabular-nums">
-                  {project.year ?? '—'}
+                {/* 기간. 훑어 내려갈 때 기준점이 된다(기간, 출시 연월, 연도 순으로 있는 값) */}
+                <span className="text-xs font-mono text-[#586065] sm:pt-0.5 tabular-nums">
+                  {periodLabel(project, locale)}
                 </span>
 
-                <div className="sm:col-span-10 min-w-0">
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mb-1">
                     <h4 className="text-base font-bold text-[#2b3438] group-hover:text-[#0053db] transition-colors leading-tight">
                       {project.title}

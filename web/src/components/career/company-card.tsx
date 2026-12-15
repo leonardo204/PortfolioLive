@@ -47,7 +47,7 @@ export function CompanyCard({ career, isCurrent, locale = 'ko' }: CompanyCardPro
   const endDate = career.endedAt ? new Date(career.endedAt) : null
   const duration = calcDuration(startDate, endDate, locale)
   const currentLabel = locale === 'en' ? 'Present' : '현재'
-  const periodStr = `${formatDate(startDate)} — ${endDate ? formatDate(endDate) : currentLabel}`
+  const periodStr = `${formatDate(startDate)} - ${endDate ? formatDate(endDate) : currentLabel}`
 
   return (
     <div className="group">

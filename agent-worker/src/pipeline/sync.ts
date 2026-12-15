@@ -171,6 +171,14 @@ async function processProject(
       // README 에 스토어 주소가 있으면 함께 넘깁니다(관리 화면 값이 있으면 그 값이 우선).
       app_store_url: data.app_store_url || "",
       app_platforms: data.app_platforms || [],
+      app_icon_url: data.app_icon_url || "",
+      app_released_at: data.app_released_at || "",
+      // 역할, 성과, 기간은 관리 화면 값이 있으면 그 값이 우선입니다.
+      role: data.role || "",
+      highlight: data.highlight || "",
+      period: data.period || "",
+      role_en: data.role_en || "",
+      highlight_en: data.highlight_en || "",
     });
     await setRepoPublic(ctx.env, projectId, await isPublicRepo(githubUrl));
 

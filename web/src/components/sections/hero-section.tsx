@@ -3,11 +3,27 @@ import { getTranslations } from 'next-intl/server'
 import { PERSON, fillCounts, careerYears } from '@/lib/site'
 import { Mail } from 'lucide-react'
 import { getAppStoreCount } from '@/lib/queries/portfolio'
+import { AskAiButton } from '@/components/chat/ask-ai-button'
 
 const HERO_KEYS = ['hero_title', 'hero_subtitle', 'hero_description'] as const
 
 interface Props {
   locale: string
+}
+
+/** 핵심 수치 카드 한 장. 숫자와 단위는 한 줄로 붙여 두고, 좁은 화면에서는 글자를 줄입니다. */
+function StatCard({ value, unit, label }: { value: string; unit: string; label: string }) {
+  return (
+    <div className="min-w-0 bg-white rounded-2xl p-4 sm:p-6 shadow-[0_6px_20px_rgba(43,52,56,0.05)]">
+      <p className="whitespace-nowrap text-[22px] sm:text-3xl xl:text-[2.5rem] font-extrabold tracking-tight text-[#2b3438] leading-tight">
+        {value}
+        <span className="ml-0.5 text-xs sm:text-base xl:text-xl font-bold">{unit}</span>
+      </p>
+      <p className="mt-1.5 text-xs sm:text-sm text-[#586065] leading-snug whitespace-pre-line break-keep">
+        {label}
+      </p>
+    </div>
+  )
 }
 
 export async function HeroSection({ locale }: Props) {
@@ -43,9 +59,20 @@ export async function HeroSection({ locale }: Props) {
 
   const titleParts = settings.hero_title.replace('\\n', '\n').split('\n')
 
+  // 핵심 수치 4개. 경력 연수와 앱 개수는 계산 값이라 저절로 따라 바뀝니다.
+  const stats = [
+    { value: String(careerYears()), unit: t('stats.careerUnit'), label: t('stats.careerLabel') },
+    { value: t('stats.devicesValue'), unit: t('stats.devicesUnit'), label: t('stats.devicesLabel') },
+    { value: t('stats.stbValue'), unit: t('stats.stbUnit'), label: t('stats.stbLabel') },
+    // 앱 개수를 못 구하면(데이터베이스 연결 실패 등) 이 카드는 숨깁니다.
+    ...(appCount > 0
+      ? [{ value: String(appCount), unit: t('stats.appsUnit'), label: t('stats.appsLabel') }]
+      : []),
+  ]
+
   return (
-    <section className="max-w-7xl mx-auto px-6 md:px-8 py-20 md:py-32 text-left">
-      <div className="max-w-3xl">
+    <section className="max-w-7xl mx-auto px-6 md:px-8 py-16 md:py-32 text-left grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-8 lg:gap-14 items-center">
+      <div className="max-w-3xl min-w-0">
         {/*
           누구인지가 첫 화면에서 바로 보이도록 이름·소속·경력을 제목 위에 둔다.
           채용 담당자가 가장 먼저 찾는 정보다.
@@ -62,7 +89,7 @@ export async function HeroSection({ locale }: Props) {
         </p>
 
         {/* Main Title */}
-        <h1 className="text-6xl md:text-8xl font-extrabold tracking-tight text-[#2b3438] mb-8 leading-[1.05]">
+        <h1 className="text-5xl sm:text-6xl md:text-8xl lg:text-7xl xl:text-8xl font-extrabold tracking-tight text-[#2b3438] mb-8 leading-[1.05]">
           {titleParts.map((part, i) => (
             <span key={i}>
               {part}
@@ -75,8 +102,8 @@ export async function HeroSection({ locale }: Props) {
           */}
           <span className="sr-only">
             {locale === 'en'
-              ? ` — ${PERSON.nameEn} (${PERSON.nameKo}), ${PERSON.positionEn} at ${PERSON.companyEn} ${PERSON.departmentEn}, ${PERSON.locationEn}`
-              : ` — ${PERSON.nameKo} (${PERSON.nameEn}), ${PERSON.companyKo} ${PERSON.departmentKo} ${PERSON.positionKo}, ${PERSON.locationKo}`}
+              ? `. ${PERSON.nameEn} (${PERSON.nameKo}), ${PERSON.positionEn} at ${PERSON.companyEn} ${PERSON.departmentEn}, ${PERSON.locationEn}`
+              : `. ${PERSON.nameKo} (${PERSON.nameEn}), ${PERSON.companyKo} ${PERSON.departmentKo} ${PERSON.positionKo}, ${PERSON.locationKo}`}
           </span>
         </h1>
 
@@ -108,7 +135,15 @@ export async function HeroSection({ locale }: Props) {
           >
             {t('githubCta')}
           </a>
+          <AskAiButton label={t('askAiCta')} />
         </div>
+      </div>
+
+      {/* 핵심 수치. PC 는 오른쪽 2열, 모바일은 소개 아래 2열 */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-3.5 min-w-0">
+        {stats.map((s) => (
+          <StatCard key={s.label} value={s.value} unit={s.unit} label={s.label} />
+        ))}
       </div>
     </section>
   )

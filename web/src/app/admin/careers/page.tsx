@@ -478,7 +478,7 @@ export default function AdminCareersPage() {
                 // 수정 인라인 폼
                 <div className="p-6">
                   <h3 className="text-sm font-semibold text-[#2b3438] mb-4">
-                    경력 수정 — {career.company}
+                    경력 수정: {career.company}
                   </h3>
                   <CareerForm
                     form={editForm}

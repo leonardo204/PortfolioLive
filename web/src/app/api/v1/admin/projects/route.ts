@@ -27,6 +27,11 @@ export async function GET(request: NextRequest) {
         githubUrl: true,
         liveUrl: true,
         appStoreUrl: true,
+        role: true,
+        roleEn: true,
+        highlight: true,
+        highlightEn: true,
+        period: true,
         featured: true,
         featuredOrder: true,
         lastSyncedAt: true,
@@ -106,6 +111,32 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: appStoreResult.message }, { status: 400 })
     }
 
+    // 역할, 성과, 기간 글 칸. 빈 칸으로 저장하면 지운 것으로 보고, 다음 동기화가 README 값으로 채운다.
+    type TextResult = { ok: true; value: string | null } | { ok: false; message: string }
+    const readText = (field: string, max: number): TextResult | undefined => {
+      if (!(field in body)) return undefined
+      const raw = (body as Record<string, unknown>)[field]
+      if (raw === null) return { ok: true, value: null }
+      if (typeof raw !== 'string') return { ok: false, message: `${field}은 문자열이어야 합니다.` }
+      const trimmed = raw.trim()
+      if (trimmed === '') return { ok: true, value: null }
+      if (trimmed.length > max) return { ok: false, message: `${field}이 너무 깁니다 (최대 ${max}자).` }
+      return { ok: true, value: trimmed }
+    }
+    const textFields = {
+      role: readText('role', 300),
+      roleEn: readText('roleEn', 300),
+      highlight: readText('highlight', 300),
+      highlightEn: readText('highlightEn', 300),
+      period: readText('period', 50),
+    }
+    const textData: Record<string, string | null> = {}
+    for (const [field, result] of Object.entries(textFields)) {
+      if (!result) continue
+      if (!result.ok) return NextResponse.json({ error: result.message }, { status: 400 })
+      textData[field] = result.value
+    }
+
     if (featured !== undefined && typeof featured !== 'boolean') {
       return NextResponse.json({ error: 'featured는 true/false여야 합니다.' }, { status: 400 })
     }
@@ -129,6 +160,7 @@ export async function PUT(request: NextRequest) {
         ...(featured !== undefined && { featured }),
         ...(featuredOrder !== undefined && { featuredOrder }),
         ...(tags !== undefined && { tags }),
+        ...textData,
       },
     })
 

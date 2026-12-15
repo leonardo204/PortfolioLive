@@ -57,7 +57,7 @@ export function extractMetadata(readme: string, fallback: MetaFallback = {}): Pr
       if (skipRe.test(stripped) || pyLen(stripped) < 20) continue;
       // > 인용문도 description 후보
       const cleaned = pyWsStrip(pyLStrip(stripped, "> "));
-      description = pyWsStrip(cleaned.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1"));
+      description = stripMarkdown(cleaned);
       break;
     }
   }
@@ -79,6 +79,46 @@ export function extractMetadata(readme: string, fallback: MetaFallback = {}): Pr
     category: fallback.category ?? "",
     year: fallback.year ?? "",
   };
+}
+
+/**
+ * 짧은 문장에서 마크다운 기호를 지웁니다.
+ * [글](주소) → 글, **굵게**·__굵게__ → 굵게, `코드` → 코드
+ */
+export function stripMarkdown(text: string): string {
+  if (!text) return "";
+  return pyWsStrip(
+    text
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/\*\*|__/g, "")
+      .replace(/`/g, ""),
+  );
+}
+
+/**
+ * README 본문의 '- **이름**: 값' 줄(굵게 없이 '- 이름: 값' 도 허용)에서 값을 읽습니다.
+ * keys 는 결과 키와 README 에 쓰는 이름 후보입니다. 같은 이름이 여러 번 나오면 첫 줄을 씁니다.
+ */
+export function extractReadmeFields<K extends string>(
+  readme: string,
+  keys: Record<K, string[]>,
+): Partial<Record<K, string>> {
+  const out: Partial<Record<K, string>> = {};
+  if (!readme) return out;
+  const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  for (const key of Object.keys(keys) as K[]) {
+    const names = keys[key].map(escape).join("|");
+    const re = new RegExp(
+      `^[ \\t]*[-*][ \\t]+(?:\\*\\*|__)?(?:${names})(?:\\*\\*|__)?[ \\t]*[:：](?:\\*\\*|__)?[ \\t]*([^\\n]+)$`,
+      "im",
+    );
+    const m = re.exec(readme);
+    if (m) {
+      const value = stripMarkdown(m[1].replace(/\r$/, ""));
+      if (value) out[key] = value;
+    }
+  }
+  return out;
 }
 
 /** README 를 #~### 헤더 기준 섹션 청크로 나눕니다. 긴 섹션은 단락 기준으로 더 나눕니다. */

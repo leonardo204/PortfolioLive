@@ -64,3 +64,4 @@ browser-state-*.json
 
 # Cloudflare 이관 작업용 (서버 환경 변수·DB 덤프, 커밋 금지)
 .migration/
+.mockups/

@@ -33,6 +33,13 @@ export interface ProjectRecord {
   title_en: string | null;
   app_store_url: string;
   app_platforms: string[];
+  app_icon_url: string;
+  app_released_at: string;
+  role: string;
+  highlight: string;
+  period: string;
+  role_en: string;
+  highlight_en: string;
 }
 
 /**
@@ -41,6 +48,9 @@ export interface ProjectRecord {
  *  - description_en, title_en: 새 값이 비면 기존 값 유지
  *  - app_store_url: 관리 화면 값이 있으면 그 값 유지, 비어 있을 때만 README 값으로 채움
  *  - app_platforms: 스토어 조회 결과가 비면 기존 값 유지
+ *  - app_icon_url: 스토어 조회 결과가 비면 기존 값 유지
+ *  - app_released_at: 첫 출시일은 바뀌지 않으므로 기존 값이 있으면 그대로 둠
+ *  - role, highlight, period, role_en, highlight_en: 관리 화면 값이 우선, 비어 있을 때만 README 값으로 채움
  *  - tags, live_url, featured 는 동기화가 건드리지 않습니다(관리 화면이 기준 원본).
  */
 export async function upsertPortfolioProject(env: Env, p: ProjectRecord): Promise<number> {
@@ -50,10 +60,14 @@ export async function upsertPortfolioProject(env: Env, p: ProjectRecord): Promis
         slug, title, description, category, technologies,
         year, github_url, readme_raw, readme_raw_en,
         description_en, title_en, app_store_url, app_platforms,
+        app_icon_url, app_released_at,
+        role, highlight, period, role_en, highlight_en,
         last_synced_at, updated_at
       ) VALUES (
         ?1, ?2, ?3, ?4, ?5,
         ?6, ?7, ?8, ?9, ?10, ?11, NULLIF(?12, ''), ?13,
+        NULLIF(?15, ''), NULLIF(?16, ''),
+        NULLIF(?17, ''), NULLIF(?18, ''), NULLIF(?19, ''), NULLIF(?20, ''), NULLIF(?21, ''),
         ?14, ?14
       )
       ON CONFLICT (slug) DO UPDATE SET
@@ -75,6 +89,13 @@ export async function upsertPortfolioProject(env: Env, p: ProjectRecord): Promis
           WHEN json_array_length(excluded.app_platforms) > 0 THEN excluded.app_platforms
           ELSE portfolio_projects.app_platforms
         END,
+        app_icon_url    = COALESCE(NULLIF(excluded.app_icon_url, ''), portfolio_projects.app_icon_url),
+        app_released_at = COALESCE(NULLIF(portfolio_projects.app_released_at, ''), NULLIF(excluded.app_released_at, '')),
+        role         = COALESCE(NULLIF(portfolio_projects.role, ''), NULLIF(excluded.role, '')),
+        highlight    = COALESCE(NULLIF(portfolio_projects.highlight, ''), NULLIF(excluded.highlight, '')),
+        period       = COALESCE(NULLIF(portfolio_projects.period, ''), NULLIF(excluded.period, '')),
+        role_en      = COALESCE(NULLIF(portfolio_projects.role_en, ''), NULLIF(excluded.role_en, '')),
+        highlight_en = COALESCE(NULLIF(portfolio_projects.highlight_en, ''), NULLIF(excluded.highlight_en, '')),
         last_synced_at = excluded.last_synced_at,
         updated_at     = excluded.updated_at
       RETURNING id`,
@@ -94,6 +115,13 @@ export async function upsertPortfolioProject(env: Env, p: ProjectRecord): Promis
       p.app_store_url || "",
       JSON.stringify(p.app_platforms ?? []),
       now,
+      p.app_icon_url || "",
+      p.app_released_at || "",
+      p.role || "",
+      p.highlight || "",
+      p.period || "",
+      p.role_en || "",
+      p.highlight_en || "",
     )
     .first<{ id: number }>();
   if (!row) throw new Error(`프로젝트 저장 결과가 없습니다: ${p.slug}`);

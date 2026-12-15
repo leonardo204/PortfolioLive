@@ -15,6 +15,11 @@ type Project = {
   githubUrl: string | null
   liveUrl: string | null
   appStoreUrl: string | null
+  role: string | null
+  roleEn: string | null
+  highlight: string | null
+  highlightEn: string | null
+  period: string | null
   featured: boolean
   featuredOrder: number
   lastSyncedAt: string | null
@@ -25,6 +30,23 @@ function formatDate(dateStr: string | null): string {
   if (!dateStr) return '-'
   const d = new Date(dateStr)
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`
+}
+
+// 대표작 카드의 역할, 성과, 기간 입력 칸. 비워 두면 다음 동기화 때 README 값으로 채워진다.
+type ProfileField = 'role' | 'roleEn' | 'highlight' | 'highlightEn' | 'period'
+const PROFILE_FIELDS: { key: ProfileField; label: string; placeholder: string }[] = [
+  { key: 'role', label: '역할', placeholder: '예: 음성 비서 서버 설계와 개발 리딩' },
+  { key: 'roleEn', label: '역할(영문)', placeholder: 'e.g. Led voice assistant server design' },
+  { key: 'highlight', label: '성과', placeholder: '예: 셋톱박스 300만 대 상용 적용' },
+  { key: 'highlightEn', label: '성과(영문)', placeholder: 'e.g. Shipped to 3M set-top boxes' },
+  { key: 'period', label: '기간', placeholder: '예: 2024.03 ~ 현재' },
+]
+const EMPTY_PROFILE: Record<ProfileField, string> = {
+  role: '',
+  roleEn: '',
+  highlight: '',
+  highlightEn: '',
+  period: '',
 }
 
 const CATEGORY_OPTIONS = [
@@ -53,6 +75,7 @@ export default function AdminProjectsPage() {
   const [editAppStoreUrl, setEditAppStoreUrl] = useState<string>('')
   const [editFeatured, setEditFeatured] = useState<boolean>(false)
   const [editFeaturedOrder, setEditFeaturedOrder] = useState<string>('0')
+  const [editProfile, setEditProfile] = useState<Record<ProfileField, string>>(EMPTY_PROFILE)
   const [savingId, setSavingId] = useState<number | null>(null)
   const [error, setError] = useState<string>('')
   const [syncMessage, setSyncMessage] = useState<string>('')
@@ -112,6 +135,13 @@ export default function AdminProjectsPage() {
       const baseTags = (project.tags ?? []).filter((t) => t !== 'live')
       const newTags = editIsLive ? [...baseTags, 'live'] : baseTags
 
+      // 역할, 성과, 기간도 주소 칸처럼 값이 바뀐 칸만 보낸다.
+      const profileChanges: Partial<Record<ProfileField, string | null>> = {}
+      for (const { key } of PROFILE_FIELDS) {
+        const next = editProfile[key].trim()
+        if (next !== (project[key] ?? '')) profileChanges[key] = next || null
+      }
+
       const res = await fetch('/api/v1/admin/projects', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -131,6 +161,7 @@ export default function AdminProjectsPage() {
           featured: editFeatured,
           featuredOrder: Number(editFeaturedOrder) || 0,
           tags: newTags,
+          ...profileChanges,
         }),
       })
 
@@ -152,6 +183,7 @@ export default function AdminProjectsPage() {
                 featured: editFeatured,
                 featuredOrder: Number(editFeaturedOrder) || 0,
                 tags: newTags,
+                ...profileChanges,
               }
             : p
         )
@@ -173,6 +205,13 @@ export default function AdminProjectsPage() {
     setEditAppStoreUrl(project.appStoreUrl ?? '')
     setEditFeatured(project.featured)
     setEditFeaturedOrder(String(project.featuredOrder ?? 0))
+    setEditProfile({
+      role: project.role ?? '',
+      roleEn: project.roleEn ?? '',
+      highlight: project.highlight ?? '',
+      highlightEn: project.highlightEn ?? '',
+      period: project.period ?? '',
+    })
   }
 
   function cancelEdit() {
@@ -184,6 +223,7 @@ export default function AdminProjectsPage() {
     setEditAppStoreUrl('')
     setEditFeatured(false)
     setEditFeaturedOrder('0')
+    setEditProfile(EMPTY_PROFILE)
   }
 
   // 카테고리 목록 (DB에 있는 것 + 기본값)
@@ -506,6 +546,32 @@ export default function AdminProjectsPage() {
                               </div>
                             )}
                           </div>
+
+                          <div className="grid grid-cols-2 gap-3">
+                            {PROFILE_FIELDS.map(({ key, label, placeholder }) => (
+                              <div key={key}>
+                                <label
+                                  htmlFor={`${key}-${project.id}`}
+                                  className="block text-xs font-medium text-[#586065] mb-1 uppercase tracking-wider"
+                                >
+                                  {label}
+                                </label>
+                                <input
+                                  id={`${key}-${project.id}`}
+                                  type="text"
+                                  value={editProfile[key]}
+                                  onChange={(e) =>
+                                    setEditProfile((prev) => ({ ...prev, [key]: e.target.value }))
+                                  }
+                                  placeholder={placeholder}
+                                  className="w-full px-3 py-2 bg-[#f8f9fb] border border-[#eaeef2] rounded-md text-sm text-[#2b3438] placeholder-[#abb3b9] focus:outline-none focus:ring-1 focus:ring-[#0053db]"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                          <p className="text-[11px] text-[#abb3b9] -mt-1">
+                            역할, 성과, 기간은 대표작 카드에 나옵니다. 비워 두면 다음 동기화 때 README 값으로 채워집니다.
+                          </p>
 
                           <div className="flex items-center gap-2">
                             <input
