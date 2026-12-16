@@ -49,12 +49,15 @@ async function handle(request: NextRequest) {
     return NextResponse.next()
   }
 
-  // /api, /_next, /images 등은 next-intl 제외
+  // /api, /_next, /images, 정적·표준 루트 파일(.well-known, .txt, .xml, .webmanifest 등)은 next-intl 제외
+  // ads.txt · security.txt 같은 루트 규격 파일을 next-intl 로 넘기면 307 로 /ko/ads.txt · /en/ads.txt 로
+  // 넘어가면서 내부 referer 를 단 404 가 생겨 깨진 링크로 오인된다.
   if (
     pathname.startsWith('/api') ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/images') ||
-    pathname.match(/\.(ico|png|jpg|jpeg|svg|css|js|woff|woff2)$/)
+    pathname.startsWith('/.well-known') ||
+    pathname.match(/\.(ico|png|jpg|jpeg|svg|css|js|woff|woff2|txt|xml|webmanifest)$/)
   ) {
     return NextResponse.next()
   }
